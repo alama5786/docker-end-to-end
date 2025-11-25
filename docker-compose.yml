@@ -1,0 +1,46 @@
+version: "3.8"
+
+services:
+  app:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    image: employee-api:1.0
+    container_name: employee-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - MONGO_URL=${MONGO_URL}
+      - PORT=3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - appnet
+
+  mongo:
+    image: mongo:6.0
+    container_name: employee-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: employees
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --eval \"db.adminCommand({ ping: 1 })\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    networks:
+      - appnet
+
+volumes:
+  mongo_data:
+
+networks:
+  appnet:
+    driver: bridge
